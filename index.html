@@ -611,9 +611,16 @@
         renderResult();
         state.isSpinning = false;
 
+        // 1. 結果を results テーブルに保存
         await supabaseClient.from("results").insert([
           { title: winner.title, nickname: winner.nickname || "ゲスト" }
         ]);
+
+        // 2. 選ばれた番組を candidates テーブルから自動で削除
+        await supabaseClient.from("candidates").delete().eq("id", winner.id);
+
+        // 3. 最新の候補リスト・ルーレットを再読み込み
+        await loadAllData();
 
         document.querySelectorAll(".nav-btn").forEach((b) => {
           b.classList.toggle("active", b.dataset.target === "page-result");
