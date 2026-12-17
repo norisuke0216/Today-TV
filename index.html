@@ -209,19 +209,26 @@
       margin-top: 14px;
     }
 
-    .chip-list {
+    .member-list {
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
       gap: 8px;
       margin-top: 10px;
     }
 
-    .chip {
-      background: #f5f0ff;
+    .member-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f8f4ff;
+      border: 1.5px solid #ebe2ff;
+      border-radius: 14px;
+      padding: 9px 12px;
+    }
+
+    .member-name {
       color: #5b4b73;
-      padding: 7px 13px;
-      border-radius: 999px;
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 700;
     }
 
@@ -394,7 +401,7 @@
 
       <div class="card">
         <h2 class="card-title">👥 この部屋の参加メンバー</h2>
-        <div id="participantsList" class="chip-list">
+        <div id="participantsList" class="member-list">
           <div class="empty-msg">まだ参加者がいません</div>
         </div>
       </div>
@@ -523,7 +530,14 @@
         return;
       }
       listEl.innerHTML = state.participants
-        .map((p) => `<div class="chip">🌸 ${escapeHtml(p.nickname)}</div>`)
+        .map(
+          (p) => `
+          <div class="member-item">
+            <div class="member-name">🌸 ${escapeHtml(p.nickname)}</div>
+            <button class="btn-del" onclick="deleteParticipant('${p.id}')">削除</button>
+          </div>
+        `
+        )
         .join("");
     }
 
@@ -654,6 +668,18 @@
       updateBadges();
       await loadAllData();
     });
+
+    window.deleteParticipant = async function (id) {
+      const { error } = await supabaseClient
+        .from("participants")
+        .delete()
+        .eq("id", id);
+      if (error) {
+        alert("参加者の削除に失敗しました: " + error.message);
+        return;
+      }
+      await loadAllData();
+    };
 
     document.getElementById("addCandidateBtn").addEventListener("click", async () => {
       const input = document.getElementById("candidateInput");
