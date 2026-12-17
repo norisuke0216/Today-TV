@@ -43,28 +43,51 @@
       background: rgba(255, 255, 255, 0.88);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border-soft);
-      padding: 14px 18px;
+      padding: 12px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
     }
 
     .app-title {
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 800;
       margin: 0;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .header-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow: hidden;
+    }
+
+    .badge-room {
+      font-size: 11px;
+      font-weight: 700;
+      background: #eee7ff;
+      color: #6a4fa3;
+      padding: 4px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      max-width: 110px;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .badge-me {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       background: #ffe8f0;
       color: #d95b84;
-      padding: 4px 10px;
+      padding: 4px 9px;
       border-radius: 999px;
+      white-space: nowrap;
     }
 
     .container {
@@ -105,8 +128,22 @@
     .card-desc {
       font-size: 13px;
       color: var(--text-sub);
-      margin: 0 0 16px 0;
+      margin: 0 0 14px 0;
       line-height: 1.5;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin: 0 0 6px 2px;
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
 
     .input-row {
@@ -115,6 +152,7 @@
     }
 
     input[type="text"] {
+      width: 100%;
       flex: 1;
       padding: 13px 16px;
       font-size: 16px;
@@ -148,6 +186,16 @@
       color: #fff;
       padding: 13px 18px;
       box-shadow: 0 4px 12px rgba(255, 122, 162, 0.35);
+    }
+
+    .btn-share {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 13px;
+      background: #f3edff;
+      color: #6a4fa3;
+      border: 1.5px solid #dfd3ff;
+      margin-top: 10px;
     }
 
     .btn-spin {
@@ -315,22 +363,35 @@
 
   <header class="app-header">
     <h1 class="app-title">📺 今日のテレビ</h1>
-    <div id="myNicknameBadge" class="badge-me">未参加</div>
+    <div class="header-badges">
+      <div id="roomBadge" class="badge-room">🚪 default</div>
+      <div id="myNicknameBadge" class="badge-me">未参加</div>
+    </div>
   </header>
 
   <main class="container">
     <section id="page-join" class="page active">
       <div class="card">
-        <h2 class="card-title">👋 ニックネームで参加</h2>
-        <p class="card-desc">みんなの名前を入れて、今日のテレビ決めに参加しよう！</p>
-        <div class="input-row">
-          <input id="nicknameInput" type="text" placeholder="例：みさき、たろう" maxlength="20" />
-          <button id="joinBtn" class="btn-primary">参加</button>
+        <h2 class="card-title">🚪 部屋に入って参加</h2>
+        <p class="card-desc">好きな「あいことば（部屋名）」を決めて、同じ言葉を入れた人同士だけでテレビを決められます！</p>
+        <div class="stack">
+          <div>
+            <label class="field-label" for="roomInput">あいことば（部屋名）</label>
+            <input id="roomInput" type="text" placeholder="例：kazoku、party、1234" maxlength="30" />
+          </div>
+          <div>
+            <label class="field-label" for="nicknameInput">ニックネーム</label>
+            <div class="input-row">
+              <input id="nicknameInput" type="text" placeholder="例：みさき、たろう" maxlength="20" />
+              <button id="joinBtn" class="btn-primary">参加</button>
+            </div>
+          </div>
         </div>
+        <button id="shareRoomBtn" class="btn-share">🔗 この部屋の共有URLをコピー</button>
       </div>
 
       <div class="card">
-        <h2 class="card-title">👥 参加中メンバー</h2>
+        <h2 class="card-title">👥 この部屋の参加メンバー</h2>
         <div id="participantsList" class="chip-list">
           <div class="empty-msg">まだ参加者がいません</div>
         </div>
@@ -358,7 +419,7 @@
     <section id="page-wheel" class="page">
       <div class="card" style="text-align: center;">
         <h2 class="card-title">🎡 ルーレット抽選</h2>
-        <p class="card-desc">全員の候補から今日の1本をランダムに選びます！</p>
+        <p class="card-desc">この部屋の候補から今日の1本をランダムに選びます！</p>
 
         <div class="wheel-wrap">
           <div class="wheel-pointer"></div>
@@ -407,7 +468,12 @@
 
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+    const urlParams = new URLSearchParams(window.location.search);
+    const roomFromUrl = (urlParams.get("room") || "").trim();
+    const initialRoom = roomFromUrl || localStorage.getItem("todaytv_room") || "default";
+
     let state = {
+      roomId: initialRoom,
       myNickname: localStorage.getItem("todaytv_nickname") || "",
       participants: [],
       candidates: [],
@@ -417,6 +483,15 @@
     };
 
     const pastelColors = ["#ff9ebb", "#ffe082", "#8ce0c3", "#9ad0ff", "#cbb8ff", "#ffb59c"];
+
+    document.getElementById("roomInput").value = state.roomId === "default" ? "" : state.roomId;
+    document.getElementById("nicknameInput").value = state.myNickname;
+
+    function syncRoomUrl() {
+      const url = new URL(window.location.href);
+      url.searchParams.set("room", state.roomId);
+      window.history.replaceState({}, "", url.toString());
+    }
 
     document.querySelectorAll(".nav-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -431,7 +506,8 @@
       });
     });
 
-    function updateMyBadge() {
+    function updateBadges() {
+      document.getElementById("roomBadge").textContent = `🚪 ${state.roomId}`;
       const badge = document.getElementById("myNicknameBadge");
       badge.textContent = state.myNickname ? `👤 ${state.myNickname}` : "未参加";
     }
@@ -539,21 +615,39 @@
       ctx.stroke();
     }
 
-    document.getElementById("joinBtn").addEventListener("click", async () => {
-      const input = document.getElementById("nicknameInput");
-      const name = input.value.trim();
-      if (!name) return;
-
-      state.myNickname = name;
-      localStorage.setItem("todaytv_nickname", name);
-      updateMyBadge();
-
-      const { error } = await supabaseClient.from("participants").insert([{ nickname: name }]);
-      if (error) {
-        alert("参加の保存に失敗しました: " + error.message);
-        return;
+    document.getElementById("shareRoomBtn").addEventListener("click", async () => {
+      const shareUrl = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(state.roomId)}`;
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        alert(`この部屋のURLをコピーしました！\n${shareUrl}`);
+      } catch (e) {
+        prompt("このURLをコピーして送ってね", shareUrl);
       }
-      input.value = "";
+    });
+
+    document.getElementById("joinBtn").addEventListener("click", async () => {
+      const roomInput = document.getElementById("roomInput");
+      const nameInput = document.getElementById("nicknameInput");
+      const room = roomInput.value.trim() || "default";
+      const name = nameInput.value.trim();
+
+      state.roomId = room;
+      localStorage.setItem("todaytv_room", room);
+      syncRoomUrl();
+
+      if (name) {
+        state.myNickname = name;
+        localStorage.setItem("todaytv_nickname", name);
+        const { error } = await supabaseClient
+          .from("participants")
+          .insert([{ nickname: name, room_id: state.roomId }]);
+        if (error) {
+          alert("参加の保存に失敗しました: " + error.message);
+          return;
+        }
+      }
+
+      updateBadges();
       await loadAllData();
     });
 
@@ -563,7 +657,9 @@
       if (!title) return;
 
       const byName = state.myNickname || "ゲスト";
-      const { error } = await supabaseClient.from("candidates").insert([{ title: title, nickname: byName }]);
+      const { error } = await supabaseClient
+        .from("candidates")
+        .insert([{ title: title, nickname: byName, room_id: state.roomId }]);
       if (error) {
         alert("候補の追加に失敗しました: " + error.message);
         return;
@@ -573,7 +669,11 @@
     });
 
     window.deleteCandidate = async function (id) {
-      const { error } = await supabaseClient.from("candidates").delete().eq("id", id);
+      const { error } = await supabaseClient
+        .from("candidates")
+        .delete()
+        .eq("id", id)
+        .eq("room_id", state.roomId);
       if (error) {
         alert("削除に失敗しました: " + error.message);
         return;
@@ -611,15 +711,16 @@
         renderResult();
         state.isSpinning = false;
 
-        // 1. 結果を results テーブルに保存
         await supabaseClient.from("results").insert([
-          { title: winner.title, nickname: winner.nickname || "ゲスト" }
+          { title: winner.title, nickname: winner.nickname || "ゲスト", room_id: state.roomId }
         ]);
 
-        // 2. 選ばれた番組を candidates テーブルから自動で削除
-        await supabaseClient.from("candidates").delete().eq("id", winner.id);
+        await supabaseClient
+          .from("candidates")
+          .delete()
+          .eq("id", winner.id)
+          .eq("room_id", state.roomId);
 
-        // 3. 最新の候補リスト・ルーレットを再読み込み
         await loadAllData();
 
         document.querySelectorAll(".nav-btn").forEach((b) => {
@@ -632,19 +733,26 @@
     });
 
     async function loadAllData() {
-      const pRes = await supabaseClient.from("participants").select("*").order("id", { ascending: true });
-      const cRes = await supabaseClient.from("candidates").select("*").order("id", { ascending: true });
+      const pRes = await supabaseClient
+        .from("participants")
+        .select("*")
+        .eq("room_id", state.roomId)
+        .order("id", { ascending: true });
+      const cRes = await supabaseClient
+        .from("candidates")
+        .select("*")
+        .eq("room_id", state.roomId)
+        .order("id", { ascending: true });
       const rRes = await supabaseClient
         .from("results")
         .select("*")
+        .eq("room_id", state.roomId)
         .order("id", { ascending: false })
         .limit(1);
 
-      if (!pRes.error && pRes.data) state.participants = pRes.data;
-      if (!cRes.error && cRes.data) state.candidates = cRes.data;
-      if (!rRes.error && rRes.data && rRes.data.length > 0) {
-        state.latestResult = rRes.data[0];
-      }
+      state.participants = !pRes.error && pRes.data ? pRes.data : [];
+      state.candidates = !cRes.error && cRes.data ? cRes.data : [];
+      state.latestResult = !rRes.error && rRes.data && rRes.data.length > 0 ? rRes.data[0] : null;
 
       renderParticipants();
       renderCandidates();
@@ -660,7 +768,8 @@
         .replace(/"/g, "&quot;");
     }
 
-    updateMyBadge();
+    updateBadges();
+    syncRoomUrl();
     loadAllData();
   </script>
 </body>
