@@ -1,116 +1,660 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>今日のテレビ</title>
-<style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  padding: 24px 16px;
-  font-family: sans-serif;
-  background: #fff5fa;
-  color: #554653;
-}
-main {
-  max-width: 480px;
-  margin: auto;
-}
-h1 { text-align: center; color: #d88eae; }
-.card {
-  background: white;
-  padding: 20px;
-  border-radius: 20px;
-  margin: 18px 0;
-  box-shadow: 0 4px 15px #e9cbd8;
-}
-input {
-  width: 100%;
-  padding: 13px;
-  border: 1px solid #e8c6d5;
-  border-radius: 12px;
-  margin: 8px 0;
-  font-size: 16px;
-}
-button {
-  border: 0;
-  border-radius: 12px;
-  padding: 13px;
-  background: #e9a9c5;
-  color: white;
-  font-size: 16px;
-  font-weight: bold;
-  width: 100%;
-  margin-top: 8px;
-}
-li { padding: 8px; }
-#result {
-  text-align: center;
-  font-size: 24px;
-  font-weight: bold;
-  color: #d477a0;
-  padding: 20px 0;
-}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>今日のテレビ（Today-TV）</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg-pink: #fff6fa;
+      --bg-lavender: #f7f4ff;
+      --card-bg: #ffffff;
+      --text-main: #4a3f55;
+      --text-sub: #8b7e99;
+      --pastel-pink: #ff9ebb;
+      --pastel-pink-deep: #ff7aa2;
+      --pastel-mint: #8ce0c3;
+      --pastel-yellow: #ffe082;
+      --pastel-blue: #9ad0ff;
+      --pastel-purple: #cbb8ff;
+      --border-soft: #f2e6f0;
+      --shadow-soft: 0 8px 24px rgba(168, 125, 160, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0 0 88px 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: linear-gradient(160deg, var(--bg-pink) 0%, var(--bg-lavender) 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+    }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-soft);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .app-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-me {
+      font-size: 12px;
+      font-weight: 700;
+      background: #ffe8f0;
+      color: #d95b84;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 18px 16px;
+    }
+
+    .page {
+      display: none;
+      animation: fadeIn 0.22s ease;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 2px solid var(--border-soft);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: var(--shadow-soft);
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-size: 17px;
+      font-weight: 800;
+      margin: 0 0 6px 0;
+    }
+
+    .card-desc {
+      font-size: 13px;
+      color: var(--text-sub);
+      margin: 0 0 16px 0;
+      line-height: 1.5;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 13px 16px;
+      font-size: 16px;
+      border: 2px solid var(--border-soft);
+      border-radius: 16px;
+      background: #fffbfd;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--pastel-pink);
+      background: #ffffff;
+    }
+
+    button {
+      border: none;
+      border-radius: 16px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.2s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--pastel-pink), var(--pastel-pink-deep));
+      color: #fff;
+      padding: 13px 18px;
+      box-shadow: 0 4px 12px rgba(255, 122, 162, 0.35);
+    }
+
+    .btn-spin {
+      width: 100%;
+      padding: 16px;
+      font-size: 17px;
+      background: linear-gradient(135deg, #ff9ebb, #cbb8ff);
+      color: #fff;
+      border-radius: 20px;
+      box-shadow: 0 6px 18px rgba(186, 145, 255, 0.35);
+      margin-top: 14px;
+    }
+
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .chip {
+      background: #f5f0ff;
+      color: #5b4b73;
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .candidate-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #fff9fc;
+      border: 1.5px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+
+    .candidate-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .candidate-by {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    .btn-del {
+      background: #ffe6ee;
+      color: #d6537d;
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 10px;
+    }
+
+    .wheel-wrap {
+      position: relative;
+      width: 280px;
+      height: 280px;
+      margin: 12px auto 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wheel-pointer {
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 5;
+      width: 0;
+      height: 0;
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-top: 26px solid #ff6b9d;
+      filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.15));
+    }
+
+    canvas#wheelCanvas {
+      width: 280px;
+      height: 280px;
+      border-radius: 50%;
+      box-shadow: 0 10px 25px rgba(155, 120, 180, 0.25);
+      transition: transform 4.2s cubic-bezier(0.17, 0.89, 0.24, 1);
+    }
+
+    .winner-box {
+      text-align: center;
+      padding: 24px 16px;
+      background: linear-gradient(145deg, #fff0f6, #f3edff);
+      border-radius: 22px;
+      border: 2px dashed var(--pastel-pink);
+    }
+
+    .winner-label {
+      font-size: 13px;
+      font-weight: 800;
+      color: #d95b84;
+      letter-spacing: 0.05em;
+    }
+
+    .winner-title {
+      font-size: 24px;
+      font-weight: 900;
+      margin: 10px 0 6px;
+      color: #3d2e4d;
+    }
+
+    .winner-by {
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border-soft);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+    }
+
+    .nav-btn {
+      background: transparent;
+      color: var(--text-sub);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 6px 2px;
+      border-radius: 14px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .nav-btn span.icon {
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .nav-btn.active {
+      background: #fff0f6;
+      color: #d95b84;
+    }
+
+    .empty-msg {
+      text-align: center;
+      color: var(--text-sub);
+      font-size: 13px;
+      padding: 16px 0;
+    }
+  </style>
 </head>
 <body>
-<main>
-<h1>🎀 今日のテレビ 🎀</h1>
-<p style="text-align:center">みんなで今日見る番組を決めよう！</p>
 
-<section class="card">
-<h3>① ニックネーム</h3>
-<input id="name" placeholder="ニックネームを入力">
-<button onclick="join()">参加する</button>
-<p id="members">参加者：なし</p>
-</section>
+  <header class="app-header">
+    <h1 class="app-title">📺 今日のテレビ</h1>
+    <div id="myNicknameBadge" class="badge-me">未参加</div>
+  </header>
 
-<section class="card">
-<h3>② 見たい番組を追加</h3>
-<input id="candidate" placeholder="番組名を入力">
-<button onclick="add()">候補に追加</button>
-<ul id="list"></ul>
-</section>
+  <main class="container">
+    <section id="page-join" class="page active">
+      <div class="card">
+        <h2 class="card-title">👋 ニックネームで参加</h2>
+        <p class="card-desc">みんなの名前を入れて、今日のテレビ決めに参加しよう！</p>
+        <div class="input-row">
+          <input id="nicknameInput" type="text" placeholder="例：みさき、たろう" maxlength="20" />
+          <button id="joinBtn" class="btn-primary">参加</button>
+        </div>
+      </div>
 
-<section class="card">
-<h3>③ 抽選しよう！</h3>
-<div id="result">何が当たるかな？</div>
-<button onclick="draw()">🎲 抽選する！</button>
-</section>
-</main>
+      <div class="card">
+        <h2 class="card-title">👥 参加中メンバー</h2>
+        <div id="participantsList" class="chip-list">
+          <div class="empty-msg">まだ参加者がいません</div>
+        </div>
+      </div>
+    </section>
 
-<script>
-let members = [];
-let candidates = [];
+    <section id="page-candidates" class="page">
+      <div class="card">
+        <h2 class="card-title">📝 見たい番組を追加</h2>
+        <p class="card-desc">同じ番組の重複もOK！何個でも自由に追加できます。</p>
+        <div class="input-row">
+          <input id="candidateInput" type="text" placeholder="番組名・映画・YouTubeなど" maxlength="60" />
+          <button id="addCandidateBtn" class="btn-primary">追加</button>
+        </div>
+      </div>
 
-function join() {
-  const name = document.getElementById("name").value.trim();
-  if (!name) return alert("ニックネームを入力してね！");
-  members.push(name);
-  document.getElementById("members").textContent =
-    "参加者：" + members.join("、");
-  document.getElementById("name").value = "";
-}
+      <div class="card">
+        <h2 class="card-title">📋 みんなの候補リスト</h2>
+        <div id="candidatesList">
+          <div class="empty-msg">まだ候補がありません</div>
+        </div>
+      </div>
+    </section>
 
-function add() {
-  const value = document.getElementById("candidate").value.trim();
-  if (!value) return alert("番組名を入力してね！");
-  candidates.push(value);
-  const li = document.createElement("li");
-  li.textContent = value;
-  document.getElementById("list").appendChild(li);
-  document.getElementById("candidate").value = "";
-}
+    <section id="page-wheel" class="page">
+      <div class="card" style="text-align: center;">
+        <h2 class="card-title">🎡 ルーレット抽選</h2>
+        <p class="card-desc">全員の候補から今日の1本をランダムに選びます！</p>
 
-function draw() {
-  if (candidates.length === 0)
-    return alert("候補を追加してね！");
-  const index = Math.floor(Math.random() * candidates.length);
-  document.getElementById("result").textContent =
-    "🎉 " + candidates[index] + " 🎉";
-}
-</script>
+        <div class="wheel-wrap">
+          <div class="wheel-pointer"></div>
+          <canvas id="wheelCanvas" width="560" height="560"></canvas>
+        </div>
+
+        <button id="spinBtn" class="btn-spin">✨ 抽選スタート！</button>
+      </div>
+    </section>
+
+    <section id="page-result" class="page">
+      <div class="card">
+        <h2 class="card-title">🎉 今日のテレビ決定！</h2>
+        <p class="card-desc">ルーレットで選ばれた番組はこちらです。</p>
+        <div id="resultBox" class="winner-box">
+          <div class="winner-label">TODAY'S PICK</div>
+          <div id="winnerTitle" class="winner-title">まだ抽選されていません</div>
+          <div id="winnerBy" class="winner-by">「抽選」タブからスタートしてね</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-target="page-join">
+      <span class="icon">🙋‍♀️</span>
+      <span>参加</span>
+    </button>
+    <button class="nav-btn" data-target="page-candidates">
+      <span class="icon">📺</span>
+      <span>候補</span>
+    </button>
+    <button class="nav-btn" data-target="page-wheel">
+      <span class="icon">🎡</span>
+      <span>抽選</span>
+    </button>
+    <button class="nav-btn" data-target="page-result">
+      <span class="icon">🏆</span>
+      <span>結果</span>
+    </button>
+  </nav>
+
+  <script>
+    const SUPABASE_URL = "https://dfnplzdtnoltmdnittnj.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_ZxEZRqrZBdo0-u9X_a1HaA__L3UYM3U";
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let state = {
+      myNickname: localStorage.getItem("todaytv_nickname") || "",
+      participants: [],
+      candidates: [],
+      latestResult: null,
+      currentRotation: 0,
+      isSpinning: false
+    };
+
+    const pastelColors = ["#ff9ebb", "#ffe082", "#8ce0c3", "#9ad0ff", "#cbb8ff", "#ffb59c"];
+
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetId = btn.dataset.target;
+        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".page").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(targetId).classList.add("active");
+        if (targetId === "page-wheel") {
+          drawWheel();
+        }
+      });
+    });
+
+    function updateMyBadge() {
+      const badge = document.getElementById("myNicknameBadge");
+      badge.textContent = state.myNickname ? `👤 ${state.myNickname}` : "未参加";
+    }
+
+    function renderParticipants() {
+      const listEl = document.getElementById("participantsList");
+      if (!state.participants.length) {
+        listEl.innerHTML = `<div class="empty-msg">まだ参加者がいません</div>`;
+        return;
+      }
+      listEl.innerHTML = state.participants
+        .map((p) => `<div class="chip">🌸 ${escapeHtml(p.nickname)}</div>`)
+        .join("");
+    }
+
+    function renderCandidates() {
+      const listEl = document.getElementById("candidatesList");
+      if (!state.candidates.length) {
+        listEl.innerHTML = `<div class="empty-msg">まだ候補がありません</div>`;
+        return;
+      }
+      listEl.innerHTML = state.candidates
+        .map(
+          (c) => `
+          <div class="candidate-item">
+            <div>
+              <div class="candidate-title">🎬 ${escapeHtml(c.title)}</div>
+              <div class="candidate-by">by ${escapeHtml(c.nickname || "ゲスト")}</div>
+            </div>
+            <button class="btn-del" onclick="deleteCandidate('${c.id}')">削除</button>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    function renderResult() {
+      const titleEl = document.getElementById("winnerTitle");
+      const byEl = document.getElementById("winnerBy");
+      if (!state.latestResult) {
+        titleEl.textContent = "まだ抽選されていません";
+        byEl.textContent = "「抽選」タブからスタートしてね";
+        return;
+      }
+      titleEl.textContent = `✨ ${state.latestResult.title} ✨`;
+      byEl.textContent = state.latestResult.nickname
+        ? `提案者：${state.latestResult.nickname} さん`
+        : "みんなの候補から決定！";
+    }
+
+    function drawWheel() {
+      const canvas = document.getElementById("wheelCanvas");
+      const ctx = canvas.getContext("2d");
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const r = cx - 8;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (!state.candidates.length) {
+        ctx.fillStyle = "#f7efff";
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#8b7e99";
+        ctx.font = "bold 24px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("候補を追加してね！", cx, cy + 8);
+        return;
+      }
+
+      const sliceAngle = (Math.PI * 2) / state.candidates.length;
+
+      state.candidates.forEach((item, idx) => {
+        const startAngle = idx * sliceAngle - Math.PI / 2;
+        const endAngle = startAngle + sliceAngle;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, startAngle, endAngle);
+        ctx.closePath();
+        ctx.fillStyle = pastelColors[idx % pastelColors.length];
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#ffffff";
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(startAngle + sliceAngle / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#3b2f47";
+        ctx.font = "bold 22px sans-serif";
+        const label = item.title.length > 9 ? item.title.slice(0, 9) + "…" : item.title;
+        ctx.fillText(label, r - 22, 7);
+        ctx.restore();
+      });
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#ff9ebb";
+      ctx.stroke();
+    }
+
+    document.getElementById("joinBtn").addEventListener("click", async () => {
+      const input = document.getElementById("nicknameInput");
+      const name = input.value.trim();
+      if (!name) return;
+
+      state.myNickname = name;
+      localStorage.setItem("todaytv_nickname", name);
+      updateMyBadge();
+
+      const { error } = await supabaseClient.from("participants").insert([{ nickname: name }]);
+      if (error) {
+        alert("参加の保存に失敗しました: " + error.message);
+        return;
+      }
+      input.value = "";
+      await loadAllData();
+    });
+
+    document.getElementById("addCandidateBtn").addEventListener("click", async () => {
+      const input = document.getElementById("candidateInput");
+      const title = input.value.trim();
+      if (!title) return;
+
+      const byName = state.myNickname || "ゲスト";
+      const { error } = await supabaseClient.from("candidates").insert([{ title: title, nickname: byName }]);
+      if (error) {
+        alert("候補の追加に失敗しました: " + error.message);
+        return;
+      }
+      input.value = "";
+      await loadAllData();
+    });
+
+    window.deleteCandidate = async function (id) {
+      const { error } = await supabaseClient.from("candidates").delete().eq("id", id);
+      if (error) {
+        alert("削除に失敗しました: " + error.message);
+        return;
+      }
+      await loadAllData();
+    };
+
+    document.getElementById("spinBtn").addEventListener("click", async () => {
+      if (state.isSpinning) return;
+      if (!state.candidates.length) {
+        alert("まずは「候補」タブから番組を追加してね！");
+        return;
+      }
+
+      state.isSpinning = true;
+      drawWheel();
+
+      const count = state.candidates.length;
+      const winIndex = Math.floor(Math.random() * count);
+      const winner = state.candidates[winIndex];
+
+      const sliceDeg = 360 / count;
+      const targetCenterDeg = winIndex * sliceDeg + sliceDeg / 2;
+      const extraSpins = 360 * 5;
+      const desiredMod = (360 - (targetCenterDeg % 360)) % 360;
+      const currentMod = state.currentRotation % 360;
+      const delta = ((desiredMod - currentMod + 360) % 360) + extraSpins;
+
+      state.currentRotation += delta;
+      const canvas = document.getElementById("wheelCanvas");
+      canvas.style.transform = `rotate(${state.currentRotation}deg)`;
+
+      setTimeout(async () => {
+        state.latestResult = winner;
+        renderResult();
+        state.isSpinning = false;
+
+        await supabaseClient.from("results").insert([
+          { title: winner.title, nickname: winner.nickname || "ゲスト" }
+        ]);
+
+        document.querySelectorAll(".nav-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.target === "page-result");
+        });
+        document.querySelectorAll(".page").forEach((p) => {
+          p.classList.toggle("active", p.id === "page-result");
+        });
+      }, 4300);
+    });
+
+    async function loadAllData() {
+      const pRes = await supabaseClient.from("participants").select("*").order("id", { ascending: true });
+      const cRes = await supabaseClient.from("candidates").select("*").order("id", { ascending: true });
+      const rRes = await supabaseClient
+        .from("results")
+        .select("*")
+        .order("id", { ascending: false })
+        .limit(1);
+
+      if (!pRes.error && pRes.data) state.participants = pRes.data;
+      if (!cRes.error && cRes.data) state.candidates = cRes.data;
+      if (!rRes.error && rRes.data && rRes.data.length > 0) {
+        state.latestResult = rRes.data[0];
+      }
+
+      renderParticipants();
+      renderCandidates();
+      renderResult();
+      drawWheel();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    updateMyBadge();
+    loadAllData();
+  </script>
 </body>
 </html>
